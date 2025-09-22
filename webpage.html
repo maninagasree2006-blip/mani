@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  
+  <title>Period Tracker & Ovulation Predictor</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0; padding: 0;
+      background: #fff0f5;
+      color: #d6336c;
+    }
+    section {
+      display: none;
+      max-width: 400px;
+      margin: 0 auto;
+      padding: 30px 20px;
+      background: white;
+      box-shadow: 0 0 15px rgba(0,0,0,0.1);
+      border-radius: 8px;
+      margin-top: 50px;
+    }
+    section.active { display: block; }
+    h2, h3 { text-align: center; margin-bottom: 20px; }
+    input, textarea {
+      width: 100%; padding: 10px; margin: 10px 0;
+      border-radius: 5px; border: 1px solid #ccc;
+      font-size: 1rem;
+    }
+    button {
+      background: #d6336c; color: white;
+      padding: 10px 15px; border: none;
+      border-radius: 5px; font-weight: bold;
+      cursor: pointer; margin-top: 15px;
+      font-size: 1rem;
+      transition: background 0.3s;
+    }
+    button:hover { background: #b42b5a; }
+    .calendar, .calendar3 {
+      width: 100%; border-collapse: collapse; margin: 20px 0;
+    }
+    .calendar td, .calendar th,
+    .calendar3 td, .calendar3 th {
+      border: 1px solid #d6336c;
+      padding: 10px; text-align: center;
+      cursor: pointer;
+      user-select: none;
+      font-size: 1rem;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .calendar th, .calendar3 th {
+      background: #f8bbd0;
+      cursor: default;
+    }
+    .calendar td.period-day,
+    .calendar3 td.period-day {
+      background: #cc0066; color: white; font-weight: bold;
+      border-radius: 50%;
+    }
+    .calendar3 td.ovulation {
+      border: 2px solid #d6336c; font-weight: bold;
+      background: #ffcce0; color: #d6336c;
+      border-radius: 50%;
+    }
+    .calendar3 td.fertile { 
+      background: #ffe6f0; 
+      border-radius: 50%;
+    }
+    .buttons-group {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 15px;
+    }
+    .buttons-group button {
+      flex: 1 1 45%; background: #ffd6e8;
+      color: #d6336c; border: 1px solid #d6336c;
+      font-size: 0.95rem;
+    }
+    .buttons-group button.selected {
+      background: #d6336c; color: white;
+    }
+    .info {
+      background: #fff0f5; padding: 10px;
+      margin-top: 20px; border-radius: 6px;
+      font-size: 0.95rem;
+    }
+    #yoga-display img {
+      max-height: 300px; margin-top: 10px;
+      border-radius: 8px; display: none;
+      max-width: 100%;
+      object-fit: contain;
+    }
+    .flex-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-top: 20px;
+    }
+    .back-btn {
+      background: #ccc;
+      color: #333;
+      margin-top: 30px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Page 1: Login -->
+<section id="page1" class="active">
+  <h2>Login</h2>
+  <input type="text" id="name" placeholder="Enter your name" required />
+  <input type="email" id="email" placeholder="Enter your email" required />
+  <button onclick="goToPage2()">Next</button>
+</section>
+
+<!-- Page 2: Period Tracker -->
+<section id="page2">
+  <h2>Period Tracker</h2>
+  <div id="calendar-container"></div>
+
+  <label>Selected Period Dates:</label>
+  <textarea id="period-dates" rows="4" readonly></textarea>
+
+  <label>Average Cycle Length:</label>
+  <input type="number" id="cycle" value="28" min="21" max="40" />
+
+  <label>Duration of Periods (in days):</label>
+  <input type="number" id="periodDuration" value="5" min="1" max="10" />
+
+  <h3>Period-Related Diseases</h3>
+  <div class="buttons-group" id="disease-buttons">
+    <button data-val="PCOS">PCOS</button>
+    <button data-val="Endometriosis">Endometriosis</button>
+    <button data-val="PMS">PMS</button>
+    <button data-val="Dysmenorrhea">Dysmenorrhea</button>
+    <button data-val="Menorrhagia">Menorrhagia</button>
+  </div>
+
+  <h3>Symptoms</h3>
+  <div class="buttons-group" id="symptom-buttons">
+    <button data-val="Cramps">Cramps</button>
+    <button data-val="Bloating">Bloating</button>
+    <button data-val="Fatigue">Fatigue</button>
+    <button data-val="Headache">Headache</button>
+    <button data-val="Mood Swings">Mood Swings</button>
+  </div>
+
+  <button onclick="submitAndGoToPage3()">Submit & Predict</button>
+</section>
+
+<!-- Page 3: Ovulation & Yoga + Sleep Reminder -->
+<section id="page3">
+  <h2>Ovulation & Period Prediction</h2>
+  <div id="calendar3-container"></div>
+  <div class="info" id="prediction-info"></div>
+
+  <div class="flex-container">
+    <div>
+      <h3>Recommended Yoga for Relief</h3>
+      <div class="buttons-group" id="yoga-buttons">
+        <button data-img="suptha-baddha-konasana.jpg" data-name="Supta Baddha Konasana">Reclining Bound Angle</button>
+        <button data-img="childs-pose.jpg" data-name="Balasana">Child's Pose</button>
+        <button data-img="cat-cow.jpg" data-name="Cat-Cow Pose">Cat-Cow</button>
+        <button data-img="seated-forward-bend.jpg" data-name="Paschimottanasana">Seated Forward Bend</button>
+        <button data-img="legs-up-wall.jpg" data-name="Viparita Karani">Legs-Up-the-Wall</button>
+      </div>
+      <div id="yoga-display" style="text-align:center; margin-top: 10px;">
+        <p id="yoga-name" style="font-weight:bold;"></p>
+        <img id="yoga-image" src="" alt="Yoga Posture" />
+      </div>
+    </div>
+
+    <div>
+      <h3>Sleep Reminder</h3>
+      <div class="info">
+        🛌 <strong>Get 7–9 hours of sleep</strong> during your cycle.<br>
+        <label for="sleep-time">Choose your preferred sleep time:</label>
+        <input type="time" id="sleep-time" value="22:00" />
+        <p>Try to sleep by <strong><span id="sleep-time-display">10:00 PM</span></strong> for better hormonal balance and pain relief.</p>
+      </div>
+    </div>
+  </div>
+
+  <button class="back-btn" onclick="goBackToPage2()">Back</button>
+  <button onclick="goToPage4()">Next</button>
+
+</section>
+
+<script>
+  let userName = '', userEmail = '';
+  let periodDates = new Set();
+  let selectedDiseases = new Set(), selectedSymptoms = new Set();
+  let cycleLength = 28;
+
+  function goToPage2() {
+    userName = document.getElementById('name').value.trim();
+    userEmail = document.getElementById('email').value.trim();
+    if (!userName || !userEmail) {
+      alert('Please enter valid name and email.');
+      return;
+    }
+    document.getElementById('page1').classList.remove('active');
+    document.getElementById('page2').classList.add('active');
+    renderCalendar();
+    setupButtons('disease-buttons', selectedDiseases);
+    setupButtons('symptom-buttons', selectedSymptoms);
+  }
+
+  function submitAndGoToPage3() {
+    cycleLength = parseInt(document.getElementById('cycle').value) || 28;
+    document.getElementById('page2').classList.remove('active');
+    document.getElementById('page3').classList.add('active');
+    renderPredictionCalendar();
+  }
+
+  function goBackToPage2() {
+    document.getElementById('page3').classList.remove('active');
+    document.getElementById('page2').classList.add('active');
+  }
+  function goToPage4() {
+  document.getElementById('page3').classList.remove('active');
+  document.getElementById('page4').classList.add('active');
+}
+
+function goBackToPage3() {
+  document.getElementById('page4').classList.remove('active');
+  document.getElementById('page3').classList.add('active');
+}
+
+function finishApp() {
+  alert(`Thank you, ${userName}! You've completed the tracker.`);
+  location.reload(); // restart the app
+}
+
+
+  function renderCalendar() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const firstDay = new Date(year, month, 1).getDay();
+    const lastDate = new Date(year, month + 1, 0).getDate();
+
+    let html = '<table class="calendar"><thead><tr>';
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    for (let d of days) html += `<th>${d}</th>`;
+    html += '</tr></thead><tbody><tr>';
+
+    // Fill blanks before first day
+    for (let i = 0; i < firstDay; i++) html += '<td></td>';
+
+    for (let day = 1; day <= lastDate; day++) {
+      const dateStr = `${year}-${month + 1}-${day}`;
+      let className = '';
+      if (periodDates.has(dateStr)) className = 'period-day';
+      html += `<td class="${className}" onclick="togglePeriod('${dateStr}', this)">${day}</td>`;
+      if ((firstDay + day) % 7 === 0 && day !== lastDate) html += '</tr><tr>';
+    }
+
+    html += '</tr></tbody></table>';
+    document.getElementById('calendar-container').innerHTML = html;
+  }
+
+  function togglePeriod(dateStr, cell) {
+    if (periodDates.has(dateStr)) {
+      periodDates.delete(dateStr);
+      cell.classList.remove('period-day');
+    } else {
+      periodDates.add(dateStr);
+      cell.classList.add('period-day');
+    }
+    updatePeriodDatesTextarea();
+  }
+
+  function updatePeriodDatesTextarea() {
+    const sorted = Array.from(periodDates).sort((a,b) => new Date(a) - new Date(b));
+    document.getElementById('period-dates').value = sorted.join('\n');
+  }
+
+  function setupButtons(id, storeSet) {
+    const buttons = document.querySelectorAll(`#${id} button`);
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.val;
+        if (storeSet.has(val)) {
+          storeSet.delete(val);
+          btn.classList.remove('selected');
+        } else {
+          storeSet.add(val);
+          btn.classList.add('selected');
+        }
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('#yoga-buttons button').forEach(button => {
+      button.addEventListener('click', () => {
+        const imgName = button.getAttribute('data-img');
+        const poseName = button.getAttribute('data-name');
+        document.getElementById('yoga-image').src = `images/${imgName}`;
+        document.getElementById('yoga-image').style.display = 'block';
+        document.getElementById('yoga-name').innerText = poseName;
+
+        document.querySelectorAll('#yoga-buttons button').forEach(btn => btn.classList.remove('selected'));
+        button.classList.add('selected');
+      });
+    });
+
+    // Sleep time input event to update display dynamically
+    const sleepTimeInput = document.getElementById('sleep-time');
+    const sleepTimeDisplay = document.getElementById('sleep-time-display');
+
+    function formatTimeTo12Hour(timeStr) {
+      const [hourStr, minStr] = timeStr.split(':');
+      let hour = parseInt(hourStr);
+      const min = minStr;
+      const ampm = hour >= 12 ? 'PM' : 'AM';
+      hour = hour % 12;
+      if (hour === 0) hour = 12;
+      return `${hour}:${min} ${ampm}`;
+    }
+
+    sleepTimeInput.addEventListener('input', () => {
+      sleepTimeDisplay.textContent = formatTimeTo12Hour(sleepTimeInput.value);
+    });
+
+    // Initialize display time on page load
+    sleepTimeDisplay.textContent = formatTimeTo12Hour(sleepTimeInput.value);
+  });
+
+  function renderPredictionCalendar() {
+    if (periodDates.size === 0) {
+      document.getElementById('calendar3-container').innerHTML = '<p>Please select period dates first.</p>';
+      return;
+    }
+
+    const periodDuration = parseInt(document.getElementById('periodDuration').value) || 5;
+    const sortedDates = Array.from(periodDates).map(d => new Date(d)).sort((a, b) => a - b);
+    const lastPeriod = sortedDates[sortedDates.length - 1];
+
+    // Calculate next period start by adding cycleLength days to lastPeriod
+    const nextPeriodStart = new Date(lastPeriod);
+    nextPeriodStart.setDate(nextPeriodStart.getDate() + cycleLength);
+
+    // Ovulation is about 14 days before next period
+    const ovulationDay = new Date(nextPeriodStart);
+    ovulationDay.setDate(ovulationDay.getDate() - 14);
+
+    // Fertile window: ovulation day -5 to ovulation day (6 days total)
+    const fertileStart = new Date(ovulationDay);
+    fertileStart.setDate(fertileStart.getDate() - 5);
+    const fertileEnd = new Date(ovulationDay);
+
+    // Period days: from nextPeriodStart for periodDuration days
+    const periodDays = [];
+    for (let i = 0; i < periodDuration; i++) {
+      let d = new Date(nextPeriodStart);
+      d.setDate(d.getDate() + i);
+      periodDays.push(d);
+    }
+
+    // Prepare calendar for the month of nextPeriodStart
+    const year = nextPeriodStart.getFullYear();
+    const month = nextPeriodStart.getMonth();
+    const monthName = nextPeriodStart.toLocaleString('default', { month: 'long' });
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const lastDate = new Date(year, month + 1, 0).getDate();
+
+    let html = `<h3>${monthName} ${year}</h3><table class="calendar3"><thead><tr>`;
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    for (let d of days) html += `<th>${d}</th>`;
+    html += '</tr></thead><tbody><tr>';
+
+    for (let i = 0; i < firstDay; i++) html += '<td></td>';
+
+    for (let day = 1; day <= lastDate; day++) {
+      const dateObj = new Date(year, month, day);
+
+      // Check if dateObj is ovulation day or ovulation -1 or +1 (for highlighting)
+      const ovulationRange = [
+        new Date(ovulationDay.getTime() - 86400000), // ovulation -1 day
+        ovulationDay,
+        new Date(ovulationDay.getTime() + 86400000)  // ovulation +1 day
+      ];
+
+      const isOvulationDay = ovulationRange.some(d => d.toDateString() === dateObj.toDateString());
+
+      // Fertile window check
+      const isFertile = dateObj >= fertileStart && dateObj <= fertileEnd;
+
+      // Period days check
+      const isPeriodDay = periodDays.some(d => d.toDateString() === dateObj.toDateString());
+
+      if (isOvulationDay) {
+        html += `<td class="ovulation">${day}</td>`;
+      } else if (isPeriodDay) {
+        html += `<td class="period-day">${day}</td>`;
+      } else if (isFertile) {
+        html += `<td class="fertile">${day}</td>`;
+      } else {
+        html += `<td>${day}</td>`;
+      }
+
+      if ((firstDay + day) % 7 === 0 && day !== lastDate) html += '</tr><tr>';
+    }
+    html += '</tr></tbody></table>';
+
+    document.getElementById('calendar3-container').innerHTML = html;
+
+    const infoText = `
+      <strong>Next Period Start:</strong> ${nextPeriodStart.toDateString()}<br/>
+      <strong>Period Duration:</strong> ${periodDuration} days<br/>
+      <strong>Ovulation Day:</strong> ${ovulationDay.toDateString()}<br/>
+      <strong>Fertile Window:</strong> ${fertileStart.toDateString()} to ${fertileEnd.toDateString()}<br/>
+      <strong>Selected Diseases:</strong> ${Array.from(selectedDiseases).join(', ') || 'None'}<br/>
+      <strong>Selected Symptoms:</strong> ${Array.from(selectedSymptoms).join(', ') || 'None'}
+    `;
+    document.getElementById('prediction-info').innerHTML = infoText;
+  }
+</script>
+<!-- Page 4: Precautions and Safety Tips -->
+<section id="page4">
+  <h2>Precautions During Menstruation</h2>
+  <ul class="info">
+    <li>🩸 Change sanitary products every 4–6 hours to prevent infections.</li>
+    <li>🧼 Maintain proper hygiene by washing hands and genital area regularly.</li>
+    <li>🍲 Eat iron-rich and balanced meals to avoid fatigue and anemia.</li>
+    <li>🚫 Avoid very intense physical activities if feeling unwell.</li>
+    <li>🧘 Practice gentle yoga or stretching to relieve cramps and stress.</li>
+  </ul>
+
+  <h3>Safety Tips</h3>
+  <ul class="info">
+    <li>💧 Stay hydrated—drink at least 8 glasses of water daily.</li>
+    <li>💊 Take pain relievers only as prescribed or after doctor’s advice.</li>
+    <li>🩺 Track your symptoms and consult a gynecologist for irregular patterns.</li>
+    <li>🧴 Avoid using scented products near genital area to prevent irritation.</li>
+    <li>🧠 Prioritize rest and mental wellness; avoid stress during the cycle.</li>
+  </ul>
+  <h3>Nutritional Diet</h3>
+<ul class="info">
+  <li>🥦 Include leafy greens like spinach and kale for iron and magnesium.</li>
+  <li>🍊 Consume vitamin C-rich fruits like oranges and strawberries to aid iron absorption.</li>
+  <li>🥜 Eat nuts and seeds for healthy fats and protein.</li>
+  <li>🍠 Incorporate complex carbohydrates like sweet potatoes for sustained energy.</li>
+  <li>☕ Limit caffeine and salty foods to reduce bloating and discomfort.</li>
+</ul>
+<h3>AI Medical Chatbot Consultant</h3>
+<div id="chatbot" style="border:1px solid #d6336c; border-radius:8px; padding:15px; max-height: 350px; overflow-y: auto; background:#fff0f5; color:#d6336c; font-size: 0.95rem;">
+  <div id="chat-log" style="max-height: 250px; overflow-y: auto; margin-bottom:10px;"></div>
+  <input type="text" id="chat-input" placeholder="Ask your question here..." style="width: 75%; padding:8px; border-radius:5px; border: 1px solid #d6336c;" />
+  <button id="send-btn" style="padding: 8px 12px; margin-left: 5px; background:#d6336c; color:#fff; border:none; border-radius:5px; cursor:pointer;">Send</button>
+  <button id="voice-btn" title="Speak your question" style="padding: 8px 12px; margin-left: 5px; background:#b42b5a; color:#fff; border:none; border-radius:5px; cursor:pointer;">🎤</button>
+</div>
+
+
+
+  <button class="back-btn" onclick="goBackToPage3()">Back</button>
+  <button onclick="finishApp()">Finish</button>
+</section>
+<script>
+  const { OpenAI } = require('openai');
+  require('dotenv').config();
+  const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+});
+
+  
+  const chatLog = document.getElementById('chat-log');
+  const chatInput = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('send-btn');
+  const voiceBtn = document.getElementById('voice-btn');
+
+  // Append message to chat log (sender: 'user' or 'bot')
+  function appendMessage(sender, text) {
+    const msgDiv = document.createElement('div');
+    msgDiv.style.marginBottom = '10px';
+    msgDiv.style.padding = '8px';
+    msgDiv.style.borderRadius = '6px';
+    msgDiv.style.maxWidth = '80%';
+    if (sender === 'user') {
+      msgDiv.style.backgroundColor = '#d6336c';
+      msgDiv.style.color = '#fff';
+      msgDiv.style.marginLeft = 'auto';
+      msgDiv.style.textAlign = 'right';
+    } else {
+      msgDiv.style.backgroundColor = '#f8bbd0';
+      msgDiv.style.color = '#d6336c';
+      msgDiv.style.marginRight = 'auto';
+      msgDiv.style.textAlign = 'left';
+    }
+    msgDiv.textContent = text;
+    chatLog.appendChild(msgDiv);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  }
+
+  // // Simple chatbot response logic (replace with real AI if needed)
+  // function getBotResponse(userText) {
+  //   const msg = userText.toLowerCase();
+
+    // Function to get bot response
+// async function getBotResponse(userMessage) {
+//   try {
+//     const completion = await openai.chat.completions.create({
+//       model: "gpt-3.5-turbo", // or "gpt-4" if available
+//       messages: [{ role: "user", content: userMessage }],
+//     });
+//     return completion.choices[0].message.content;
+//   } catch (error) {
+//     console.error("OpenAI API error:", error);
+//     return "Sorry, I couldn't process your request.";
+//   }
+// }
+
+    // if (msg.includes('period') || msg.includes('menstruation')) {
+    //   return "Make sure to maintain good hygiene and change sanitary products regularly.";
+    // }
+    // if (msg.includes('pain') || msg.includes('cramps')) {
+    //   return "Try gentle yoga or take over-the-counter pain relievers after consulting a doctor.";
+    // }
+    // if (msg.includes('sleep')) {
+    //   return "Getting 7-9 hours of quality sleep helps balance your hormones.";
+    // }
+    // if (msg.includes('diet')) {
+    //   return "Eat iron-rich foods and stay hydrated during your period.";
+    // }
+    // return "I'm here to help! Please ask your question about menstruation or health.";
+  // }
+
+  // Handle send message
+  async function sendMessage() {
+    const userText = chatInput.value.trim();
+    if (!userText) return;
+    appendMessage('user', userText);
+    chatInput.value = '';
+
+    // Simulate chatbot response after 0.5s
+    // Real OpenAI fetch via your backend
+ await fetch('http://localhost:3000/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ message: userText })
+})
+  .then(response => response.json())
+  .then(data => {
+    appendMessage('bot', data.reply);
+  })
+  .catch(error => {
+    console.error('Error:', error);
+    appendMessage('bot', "Sorry, I couldn't process your request right now.");
+  });
+
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+
+  // Allow sending message with Enter key
+  chatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // Optional: Voice recognition using Web Speech API
+  if ('webkitSpeechRecognition' in window) {
+    const recognition = new webkitSpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+
+    voiceBtn.addEventListener('click', () => {
+      recognition.start();
+    });
+
+    recognition.onresult = (event) => {
+      const speechResult = event.results[0][0].transcript;
+      chatInput.value = speechResult;
+      sendMessage();
+    };
+
+    recognition.onerror = (event) => {
+      console.error('Speech recognition error', event.error);
+      alert('Speech recognition error: ' + event.error);
+    };
+  } else {
+    voiceBtn.style.display = 'none'; // Hide if not supported
+  }
+</script>
+
+
+</body>
+</html>   
